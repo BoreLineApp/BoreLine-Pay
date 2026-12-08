@@ -5,136 +5,130 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BoreLine Address Verifier</title>
 <style>
-  :root{ --gold:#F0B429; --gold2:#D4AF37; --bg:#0a0a0a; --panel:#111; --panel2:#0e0e0e;
-         --line:#1e1e1e; --ink:#e2d9c8; --dim:#8A8073; --ok:#10b981; --bad:#EF4444; }
+  :root{ --gold:#F0B429; --gold-bright:#f5c14e; --gold-dim:#c9a53a; --bg:#0a0a0a;
+         --panel:#12151a; --panel2:#0c0e12; --line:#262a32; --ink:#eae6dc;
+         --dim:#9a958b; --faint:#6e6a62; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; }
   *{ box-sizing:border-box; }
   body{ margin:0; background:var(--bg); color:var(--ink);
-        font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-        line-height:1.55; padding:28px 16px; }
-  .wrap{ max-width:820px; margin:0 auto; }
-  h1{ font-size:19px; letter-spacing:.02em; margin:0 0 2px; color:var(--ink); }
-  .eyebrow{ font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); margin-bottom:14px; }
-  .lede{ font-size:12.5px; color:var(--dim); margin:0 0 22px; }
-  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:18px; margin-bottom:16px; }
-  label{ display:block; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin:12px 0 5px; }
-  input,textarea{ width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:3px;
-        padding:10px 11px; font:inherit; font-size:12.5px; color:var(--ink); }
-  input:focus,textarea:focus{ outline:none; border-color:rgba(240,180,41,.5); }
-  textarea{ resize:vertical; min-height:64px; word-break:break-all; }
-  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; }
-  button{ background:var(--gold); color:#000; border:none; border-radius:3px; padding:11px 20px;
-        font:inherit; font-weight:600; font-size:12.5px; cursor:pointer; letter-spacing:.03em; }
-  button:hover{ background:#f5c14e; } button:disabled{ opacity:.5; cursor:default; }
-  .ghost{ background:transparent; color:var(--gold); border:1px solid rgba(240,180,41,.35); }
-  .chk{ display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--dim); }
-  .chk input{ width:16px; height:16px; accent-color:var(--gold); }
-  #status{ display:none; border-radius:5px; padding:16px 18px; margin-bottom:16px; font-size:14px; border:1px solid; }
-  @keyframes sbFlash{ 0%{ box-shadow:0 0 0 2px rgba(240,180,41,.6);} 100%{ box-shadow:0 0 0 2px rgba(240,180,41,0);} }
-  .sb-flash{ animation:sbFlash .9s ease-out; }
+        font-family:system-ui,-apple-system,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;
+        line-height:1.55; padding:44px 18px; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+  .wrap{ max-width:740px; margin:0 auto; }
+  .eyebrow{ font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); font-weight:600; margin:0 0 10px; }
+  h1{ font-size:26px; font-weight:700; letter-spacing:-.02em; margin:0 0 8px; }
+  .lede{ font-size:14.5px; color:var(--dim); margin:0 0 26px; max-width:62ch; line-height:1.6; }
+  .lede b{ color:var(--ink); font-weight:650; }
+  .card,.panel{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:24px; margin-bottom:16px; }
+  label{ display:block; font-size:13px; font-weight:600; color:var(--dim); margin:16px 0 6px; }
+  label:first-child{ margin-top:0; }
+  input,textarea{ width:100%; background:var(--panel2); border:1px solid var(--line); border-radius:7px;
+        padding:11px 13px; font:inherit; font-size:14px; color:var(--ink); }
+  textarea{ resize:vertical; min-height:72px; }
+  .mono{ font-family:ui-monospace,"IBM Plex Mono",SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; }
+  input:focus,textarea:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(240,180,41,.13); }
+  .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:20px; }
+  button{ background:var(--gold); color:#161009; border:none; border-radius:8px; padding:12px 24px;
+        font:inherit; font-weight:650; font-size:14px; cursor:pointer; letter-spacing:.01em; }
+  button:hover{ background:var(--gold-bright); } button:disabled{ opacity:.5; cursor:default; }
+  .ghost{ background:transparent; color:var(--gold); border:1px solid rgba(240,180,41,.4); }
+  .ghost:hover{ background:rgba(240,180,41,.06); }
+  .chk{ display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--dim); cursor:pointer; }
+  .chk input{ width:16px; height:16px; accent-color:var(--gold); flex-shrink:0; }
+  .link{ font-size:13px; color:var(--dim); text-decoration:underline; cursor:pointer; }
+  .link:hover{ color:var(--gold); }
+  .hint{ font-size:12px; color:var(--faint); line-height:1.6; margin-top:6px; }
+  details{ border-top:1px solid var(--line); margin-top:18px; padding-top:14px; }
+  details>summary{ cursor:pointer; color:var(--dim); font-size:13px; font-weight:600; list-style:none; }
+  details>summary::-webkit-details-marker{ display:none; }
+  details>summary::before{ content:"▸ "; color:var(--gold); }
+  details[open]>summary::before{ content:"▾ "; }
+  details>summary:hover{ color:var(--gold); }
+  #status{ display:none; border-radius:12px; padding:16px 20px; margin-bottom:16px; font-size:14.5px;
+        line-height:1.6; border-width:1px; border-style:solid; }
+  @keyframes sbFlash{ 0%{ box-shadow:0 0 0 3px rgba(240,180,41,.55);} 100%{ box-shadow:0 0 0 3px rgba(240,180,41,0);} }
+  .sb-flash{ animation:sbFlash .8s ease-out; }
   @media(prefers-reduced-motion:reduce){ .sb-flash{ animation:none; } }
-  .s-ok{ color:var(--ok); border-color:rgba(16,185,129,.35); background:rgba(16,185,129,.06); }
-  .s-bad{ color:var(--bad); border-color:rgba(239,68,68,.4); background:rgba(239,68,68,.07); }
-  .s-work{ color:var(--gold2); border-color:rgba(212,175,55,.3); background:rgba(212,175,55,.05); }
-  .s-note{ color:#F59E0B; border-color:rgba(245,158,11,.4); background:rgba(245,158,11,.07); }
-  .counts{ font-size:12px; color:var(--dim); margin-top:6px; }
-  table{ width:100%; border-collapse:collapse; margin-top:12px; font-size:11.5px; }
-  th,td{ text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); word-break:break-all; vertical-align:top; }
-  th{ color:var(--dim); font-weight:400; letter-spacing:.08em; text-transform:uppercase; font-size:10px; }
-  .mono{ font-variant-ligatures:none; }
-  details{ margin-top:14px; } summary{ cursor:pointer; color:var(--gold); font-size:12px; }
-  .foot{ font-size:11.5px; color:var(--dim); margin-top:22px; line-height:1.7; }
-  .foot b{ color:var(--ink); font-weight:600; }
+  .s-ok{ color:#86efac; border-color:rgba(34,197,94,.35); background:rgba(34,197,94,.08); }
+  .s-bad{ color:#fca5a5; border-color:rgba(239,68,68,.4); background:rgba(239,68,68,.08); }
+  .s-work{ color:#e7c76a; border-color:rgba(240,180,41,.3); background:rgba(240,180,41,.05); }
+  .s-note{ color:#fcd34d; border-color:rgba(245,158,11,.4); background:rgba(245,158,11,.08); }
+  .counts{ font-size:13px; color:var(--dim); margin-top:8px; }
+  table{ width:100%; border-collapse:collapse; margin-top:8px; font-size:12.5px; }
+  th,td{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); word-break:break-all; vertical-align:top; }
+  th{ color:var(--faint); font-weight:600; letter-spacing:.06em; text-transform:uppercase; font-size:10.5px; }
+  td.mono{ font-family:ui-monospace,"IBM Plex Mono",monospace; font-size:12px; }
+  .foot{ font-size:13px; color:var(--dim); margin-top:24px; line-height:1.7; }
+  .foot b{ color:var(--ink); }
   a{ color:var(--gold); }
-  code{ color:var(--gold2); }
+  code{ color:var(--gold-dim); font-family:ui-monospace,monospace; font-size:12px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="eyebrow">// verify, do not trust</div>
-  <h1>BoreLine Address Verifier</h1>
-  <p class="lede">Independent proof that every invoice address BoreLine issued for you derives from
-    <b style="color:var(--ink)">your own key</b>. This tool re-derives each address in your browser and
-    flags any that does not match. It never sends your key anywhere, needs no private key, and cannot
-    move funds. Because the key comes from you and this file comes from the public repo, a compromised
-    server cannot pass the check by lying.</p>
+  <div class="eyebrow">verify · do not trust</div>
+  <h1>Address Verifier</h1>
+  <p class="lede">Re-derives every invoice address from <b>your own key</b>, right in your browser. Your key never leaves this device, and because the key comes from you, a compromised server cannot fake the check.</p>
 
-  <div class="panel">
-    <label for="zpub">Your account zpub (from your wallet, watch-only)</label>
-    <textarea id="zpub" spellcheck="false" placeholder="zpub..."></textarea>
-    <details style="margin-top:6px">
-      <summary style="font-size:11px;color:var(--dim);cursor:pointer">Rotated your wallet? Add previous zpub(s)</summary>
-      <textarea id="prevzpubs" spellcheck="false" placeholder="one previous zpub per line" style="margin-top:8px;min-height:48px"></textarea>
+  <div class="card">
+    <label for="zpub">Your account ZPUB</label>
+    <textarea id="zpub" class="mono" spellcheck="false" placeholder="zpub…"></textarea>
+    <details>
+      <summary>Rotated your wallet? Add previous zpub(s)</summary>
+      <textarea id="prevzpubs" class="mono" spellcheck="false" placeholder="one previous zpub per line" style="margin-top:10px;min-height:48px"></textarea>
     </details>
 
     <label for="token">Verification token</label>
-    <input id="token" spellcheck="false" placeholder="generate this on your dashboard's Verify page">
-
-    <label for="api">API base</label>
-    <input id="api" spellcheck="false" value="https://api.borelinepay.uk">
-    <p class="foot" style="margin-top:4px">Leave this as the official host. Your token is sent here, so only change it if you self-host BoreLine.</p>
+    <input id="token" class="mono" spellcheck="false" placeholder="generate this on your dashboard's Verify page">
 
     <div class="row">
       <button id="go">Verify now</button>
       <button class="ghost" id="selftest">Self-test</button>
       <label class="chk"><input type="checkbox" id="remember"> Remember on this device</label>
-      <a href="#" id="forget" style="font-size:11px;color:var(--dim)">Erase all saved data</a>
+      <a href="#" id="forget" class="link">Erase saved data</a>
     </div>
-    <p class="foot" style="margin-top:6px">Remember stores your zpub and token in this browser only. Do not use it on a shared or public computer. If a device is lost, revoke the token from your dashboard.</p>
-
-    <details class="mon" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
-      <summary style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);cursor:pointer">Live monitoring, optional</summary>
-      <div style="margin-top:10px">
-        <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="autorun"> Check automatically when I open this page</label>
-        <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="monitor"> Keep checking every
-          <input id="interval" type="number" min="1" max="1440" value="10" style="width:60px;display:inline-block;padding:4px 6px;margin:0 4px"> minutes</label>
-        <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="notify"> Show a desktop notification if a check fails</label>
-        <label class="chk"><input type="checkbox" id="autoreport"> Auto report and freeze on a hard mismatch</label>
-        <p class="foot" style="margin-top:6px">Monitoring runs only while this tab stays open. For always on, unattended checks even after you close the browser, use the command line script with its watch mode. Auto report freezes the account without asking first, so turn it on only if you understand that a wrong or previous zpub will also trip it.</p>
-      </div>
-    </details>
-    <div class="foot" id="monstatus" style="margin-top:6px;color:var(--gold2)"></div>
-
-    <p class="foot" style="margin-top:10px">Self-test derives the published BIP84 specification vector and checks it against the known
-      addresses. If it passes, this file's derivation is honest, independently of BoreLine. To prove it sends
-      nothing, turn off your network and use offline mode: it still works, because all maths is local.</p>
+    <p class="hint">"Remember" stores your zpub and token in this browser only. On a shared computer, leave it off. If a device is lost, revoke the token from your dashboard.</p>
 
     <details>
-      <summary>Advanced: verify offline (paste a feed instead of fetching)</summary>
-      <p class="foot">On an air-gapped machine, fetch the feed elsewhere with
-        <code>curl -H "X-Verify-Token: TOKEN" API/api/merchant/verify-feed</code>, paste the JSON here,
-        and press Verify offline. Nothing leaves this page.</p>
-      <textarea id="feed" spellcheck="false" placeholder='{"invoices":[{"index":0,"address":"bc1q...","zpub_hash":"..."}]}'></textarea>
-      <div class="row"><button class="ghost" id="goOffline">Verify offline</button></div>
+      <summary>Advanced: API host, live monitoring, and offline check</summary>
+      <label for="api">API base</label>
+      <input id="api" class="mono" spellcheck="false" value="https://api.borelinepay.uk">
+      <p class="hint">Leave this as the official host. Change it only if you self-host BoreLine.</p>
+
+      <label class="chk" style="margin-top:16px"><input type="checkbox" id="autorun"> Check automatically when I open this page</label>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="monitor"> Keep checking every
+        <input id="interval" type="number" min="1" max="1440" value="10" style="width:56px;display:inline-block;padding:5px 6px;margin:0 5px"> minutes</label>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="notify"> Desktop notification if a check fails</label>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="autoreport"> Auto report and freeze on a hard mismatch</label>
+      <div class="hint" id="monstatus"></div>
+
+      <details style="margin-top:16px">
+        <summary>Verify offline (paste a feed)</summary>
+        <p class="hint">On an air-gapped machine, fetch the feed elsewhere with <code>curl -H "X-Verify-Token: TOKEN" API/api/merchant/verify-feed</code>, paste the JSON here, and press Verify offline.</p>
+        <textarea id="feed" class="mono" spellcheck="false" placeholder='{"invoices":[{"index":0,"address":"bc1q…","zpub_hash":"…"}]}'></textarea>
+        <div class="row" style="margin-top:12px"><button class="ghost" id="goOffline">Verify offline</button></div>
+      </details>
     </details>
   </div>
 
   <div id="status"></div>
   <div id="results"></div>
 
-  <details class="panel">
-    <summary style="font-size:13px;color:#e2d9c8;font-weight:500;cursor:pointer">Confirm payments on chain (optional)</summary>
+  <details class="card">
+    <summary>Confirm payments on chain (optional)</summary>
     <div style="margin-top:12px">
-      <p class="foot" style="margin:0 0 12px">Go past checking addresses: reconcile what the blockchain actually shows against what BoreLine reports. Catches a "paid" we claim with no on-chain funds, or a payment you received that we did not surface. Needs your zpub and token above, plus a chain source.</p>
+      <p class="hint">Reconcile what the blockchain shows against what BoreLine reports — catches a "paid" with no on-chain funds, or a payment you received that was not surfaced. Needs your zpub and token above.</p>
       <label for="src">Chain source (Esplora API)</label>
-      <input id="src" spellcheck="false" value="https://mempool.space">
-      <p class="foot" style="margin-top:4px">Public explorers: <code>https://mempool.space</code> or <code>https://blockstream.info</code>. Your own node: the URL of your self-hosted mempool or Esplora instance, which is the private choice since the source sees which addresses you look up. For a bare Bitcoin Core or Electrum server, use the command-line script instead.</p>
-      <label for="src2">Cross-check source (optional, a second explorer)</label>
-      <input id="src2" spellcheck="false" placeholder="https://blockstream.info">
-      <p class="foot" style="margin-top:4px">If set, every address is checked against both sources and any disagreement is flagged, so one dishonest or lagging explorer is not enough to mislead you. Leave blank to skip.</p>
+      <input id="src" class="mono" spellcheck="false" value="https://mempool.space">
+      <p class="hint">Public explorers: <code>https://mempool.space</code> or <code>https://blockstream.info</code>. Your own node is the private choice, since the source sees which addresses you look up.</p>
+      <label for="src2">Cross-check source (optional)</label>
+      <input id="src2" class="mono" spellcheck="false" placeholder="https://blockstream.info">
+      <p class="hint">If set, every address is checked against both sources and any disagreement is flagged. Leave blank to skip.</p>
       <div class="row"><button class="ghost" id="goPay">Confirm payments</button></div>
     </div>
   </details>
 
   <div class="foot">
-    <b>How it works.</b> BIP84 derivation is deterministic: one zpub plus one index gives exactly one
-    address. For each invoice the server tells us only the derivation index and the address it issued.
-    This page derives <code>m/0/index</code> from your zpub and confirms they match. All maths runs
-    locally with no dependencies.<br><br>
-    <b>Why your key stays here.</b> If the checker got your key from the server, the server would control
-    both sides and could hand over a matching fake. Your key comes from you, so it cannot.<br><br>
-    <b>Get the token.</b> In your dashboard, open the Verify page and generate a verification token. It
-    is a dedicated, revocable credential that unlocks only your address feed, nothing else, so it cannot
-    read customer data, move funds, or change settings. It is separate from any phone you have paired.
+    <b>How it works.</b> BIP84 derivation is deterministic: one zpub + one index = one address. The server tells us only the index and the address it issued; this page derives <code>m/0/index</code> from your key and confirms they match. All maths runs locally, no dependencies.<br><br>
+    <b>Why your key stays here.</b> If the checker got your key from the server, the server would control both sides and could hand over a matching fake. Your key comes from you, so it cannot. Get the token on your dashboard's Verify page — it is a dedicated, revocable credential that unlocks only your address feed, nothing else.
   </div>
 </div>
 
