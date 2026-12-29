@@ -76,13 +76,15 @@ class WebhookHandler(BaseHTTPRequestHandler):
             # Already processed (for example a retry after a timeout). Answer
             # 200 so BoreLine stops retrying, but do not fulfil twice.
             return self.reply(200, b"ok")
-        handled.add(key)
 
         # Now it is safe to act on the event, for example fulfil the order.
         # event["event"] is payment.confirmed, payment.late or payment.reversed.
         print("Verified webhook:", event.get("event"), event.get("invoice_id"))
         # fulfil_order(event) ...
 
+        # Mark it handled only after it succeeded. If fulfilling fails, the
+        # error answer makes BoreLine retry, and the retry is not skipped.
+        handled.add(key)
         return self.reply(200, b"ok")
 
 

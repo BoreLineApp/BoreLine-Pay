@@ -68,13 +68,15 @@ app.post('/webhooks/boreline', (req, res) => {
     // BoreLine stops retrying, but do not fulfil the order twice.
     return res.status(200).send('ok');
   }
-  handled.add(key);
 
   // Now it is safe to act on the event, for example fulfil the order.
   // event.event is payment.confirmed, payment.late or payment.reversed.
   console.log('Verified webhook:', event.event, event.invoice_id);
   // fulfilOrder(event) ...
 
+  // Mark it handled only after it succeeded. If fulfilling throws, Express
+  // answers 500, BoreLine retries, and the retry is not skipped.
+  handled.add(key);
   res.status(200).send('ok');
 });
 
