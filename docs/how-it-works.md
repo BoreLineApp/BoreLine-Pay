@@ -48,7 +48,7 @@ sequenceDiagram
     B->>B: Waits for the first confirmation
     B->>S: Signed webhook, payment confirmed
     S->>S: Verify signature, then fulfil the order
-    Note over B,S: If a reorg reverses it,<br/>BoreLine sends a second alert
+    Note over B,S: If a reorg drops it before it is final,<br/>BoreLine sends a second alert
 ```
 
 The money moves directly from the customer to your wallet on chain. BoreLine only reads the chain and tells your backend what happened.

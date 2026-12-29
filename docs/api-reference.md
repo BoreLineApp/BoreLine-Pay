@@ -32,6 +32,8 @@ POST /api/invoice
 | `months` | no | Defaults to `1`. Useful if you sell access in multiples. |
 | `note` | no | A free-text note you attach to the invoice. |
 | `metadata` | no | A JSON object to carry your own order id or any reference. |
+| `expiry_minutes` | no | How long the customer has to pay, from 15 to 2880 minutes. Defaults to your dashboard setting. |
+| `test` | no | Set to `true` to create a test invoice with no payment address. See [Testing your integration](#testing-your-integration). |
 
 **Example request**
 
@@ -71,7 +73,7 @@ A `btc_address` is also returned for merchants who build a fully custom payment 
 
 Set a webhook URL in your dashboard settings. When a payment confirms on chain, BoreLine sends a request to that URL containing the product, the invoice id, and any reference you attached (such as `email` or your `metadata`). Your site reacts however you need: mark the order paid, send a download, or grant access.
 
-- If a payment is later reversed by a rare blockchain reorganisation, you receive a **second alert** so you can undo access.
+- An invoice is marked paid at the first confirmation. In rare cases the network then drops that transaction in a chain reorganisation, before it is final. BoreLine keeps checking until the payment is final, and if the transaction disappears you receive a `payment.reversed` alert so you can hold the order or undo access. Nobody takes the money back: the payment simply did not happen. If the same transaction is mined again, the invoice turns paid again and you receive `payment.confirmed` again.
 - If your site is briefly down when an alert is sent, BoreLine **retries automatically**.
 
 ### Verifying the webhook signature
@@ -106,3 +108,33 @@ No API key is needed, and the answer comes from BoreLine, not from whoever sent 
 See [`../examples/`](../examples/) for a worked example in Node.js and Python.
 
 Never trust a webhook whose signature does not verify, and always compare using a constant-time comparison to avoid timing attacks.
+
+---
+
+## Testing your integration
+
+A test invoice has no payment address, so nobody can pay it with real Bitcoin and no wallet address is used up. You move it through each state yourself, and your webhook receives the same request a real payment sends.
+
+**From the dashboard:** open **Products**, then **Test checkout**. Pick a product, create a test invoice, and use the buttons on it: **Mark paid**, **Late payment**, **Network dropped it** and **Mark expired**.
+
+**From the API:** add `"test": true` to the [create an invoice](#create-an-invoice) body. The answer has `"test": true`, an `invoice_id` that starts with `TEST-`, and no real address. Then move it to a new state:
+
+```
+POST /api/invoice/test/simulate
+```
+
+Same headers as creating an invoice. Body:
+
+| Field | Description |
+|-------|-------------|
+| `invoice_id` | The `TEST-` invoice id. |
+| `outcome` | `paid`, `late`, `reversed` or `expired`. |
+
+| Outcome | Allowed when the test invoice is | Webhook event |
+|---------|----------------------------------|---------------|
+| `paid` | waiting | `payment.confirmed` |
+| `late` | waiting or expired | `payment.late` |
+| `reversed` | paid or paid late | `payment.reversed` |
+| `expired` | waiting | none |
+
+A test webhook is signed the same way as a real one. Its body has `"test": true` and it carries an extra `X-BoreLine-Test: 1` header, so make sure your server never ships a real order for it. You can make 100 test invoices a day and 20 test state changes a minute. Test invoices are deleted after 7 days.
