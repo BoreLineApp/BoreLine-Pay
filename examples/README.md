@@ -12,7 +12,7 @@ export BORELINE_API_KEY="your_secret_api_key"      # from your dashboard
 export BORELINE_WEBHOOK_SECRET="your_webhook_secret"
 ```
 
-> The webhook example verifies with your **Webhook Secret** (dashboard Settings page, separate from your API key). BoreLine sends the signature in `X-BoreLine-Sig` and the send time in `X-BoreLine-Time`.
+> The webhook example verifies with your **Webhook Secret** (dashboard Settings page, separate from your API key). BoreLine sends the signature in `X-BoreLine-Sig`. To reject replays it checks the `timestamp` field inside the signed body (not the `X-BoreLine-Time` header, which is not signed) and handles each invoice and event once.
 
 - Node.js: [`nodejs/`](nodejs/) (needs Node 18+ for built-in `fetch`)
 - Python: [`python/`](python/) (needs `requests` for the invoice example)

@@ -18,8 +18,8 @@ By design, not by policy:
 | Seed phrase / private keys | You only, on your hardware wallet | Total loss. Never share, never type it anywhere. |
 | ZPUB (public key) | You and BoreLine | Privacy only, not theft. See below. |
 | API key | You (raw), BoreLine (hash only) | Someone could create invoices to *your own* wallet. Rotate it. |
-| Webhook secret | You and BoreLine | Someone could forge payment notifications to your endpoint. Rotate it. |
-| Session token | Your browser | A stolen session can view the dashboard, but cannot change the ZPUB or move funds without your device. |
+| Webhook secret | You and BoreLine | Someone could forge payment notifications to your endpoint. Replace it from Settings (needs your wallet signature) and put the new one on your server. |
+| Session token | Your browser | A stolen session can view the dashboard, including your webhook secret, but cannot change the ZPUB, the webhook URL or move funds without your device. |
 
 ## Attacker scenarios
 
@@ -27,7 +27,7 @@ By design, not by policy:
 
 **Your username leaks.** It is just a label. Signing in still requires a signature from your hardware device, so a known username gives an attacker nothing on its own.
 
-**Your login session is hijacked.** The attacker can read dashboard data. They still cannot change your registered ZPUB (that needs a fresh signature from your current physical device) and cannot move funds. Sessions expire on a rolling window and can be revoked.
+**Your login session is hijacked.** The attacker can read dashboard data, which includes your webhook secret, so they could forge payment notifications to your endpoint. They still cannot change your registered ZPUB or your webhook URL (both need a fresh signature from your current physical device) and cannot move funds. If you suspect this: sign out all other devices or lock the account from Settings, then replace the webhook secret (it needs your wallet signature, so the attacker cannot do it) and update your server. Sessions expire on a rolling window and can be revoked. For high value orders, see the double check in [api-reference.md](api-reference.md).
 
 **An API key leaks.** The worst case is that someone creates invoices that pay into *your own* wallet, they cannot redirect money to themselves. Rotate the key from the dashboard and the old one dies instantly.
 
@@ -35,7 +35,7 @@ By design, not by policy:
 
 **A network attacker (man in the middle).** Traffic is TLS. Login, wallet-change, key-management and account-deletion authorizations are single-use, challenge-bound signatures, so a captured request cannot be replayed.
 
-**Your hardware device is lost or stolen.** This is the one that matters. Whoever holds your device and PIN can act as you. Report it so wallet changes are suspended, move funds using your seed backup on a fresh device, and re-register.
+**Your hardware device is lost or stolen.** This is the one that matters. Whoever holds your device and PIN can act as you. Lock your account from Settings and report it so wallet changes are suspended, move funds using your seed backup on a fresh device, and re-register.
 
 ## Your responsibilities
 

@@ -58,7 +58,7 @@ POST /api/invoice
 
 | Field | Description |
 |-------|-------------|
-| `invoice_url` | The hosted payment page. Redirect the customer here. It shows the amount, a QR code, and the address, and collects shipping details if the product has **Ship** enabled. |
+| `invoice_url` | The hosted payment page. Redirect the customer here. It shows the exact amount, a QR code, the address, an **Open in wallet** button and copy buttons, a countdown, and collects shipping details if the product has **Ship** enabled. If the customer pays only part, the page asks for the rest. Once the full amount is seen, or the invoice is paid or expired, it stops showing the address so nobody pays twice. |
 | `amount_sats` | The amount due, in satoshis. |
 | `fiat_amount` / `currency` | The fiat value the amount was priced at. |
 | `expires_at` | When the invoice expires (ISO 8601, UTC). |
@@ -83,8 +83,25 @@ Compute `HMAC-SHA256(raw_body)` keyed with your **Webhook Secret** (shown on the
 | Header | Meaning |
 |--------|---------|
 | `X-BoreLine-Sig` | the HMAC-SHA256 signature, hex |
-| `X-BoreLine-Time` | unix seconds when sent, reject if older than a few minutes to stop replay |
+| `X-BoreLine-Time` | unix seconds when sent. A copy of the `timestamp` field in the body, for logging. It is **not** covered by the signature, so use the `timestamp` field for replay checks (see below). |
 | `X-BoreLine-Event` | `payment.confirmed`, `payment.late`, or `payment.reversed` |
+
+### Rejecting replays
+
+The signature proves a webhook came from BoreLine, but on its own it does not stop someone who captured a real webhook from sending the same bytes to you again. Do both of these:
+
+1. **Check the signed time.** After the signature verifies, read the `timestamp` field from the JSON body (unix seconds) and reject the webhook if it is more than 5 minutes away from your server's clock. Use the body field, not the `X-BoreLine-Time` header: the header is not signed, so an attacker can set it to anything. Every delivery attempt, retries included, is signed fresh with the current time, so a 5 minute window never rejects a genuine retry.
+2. **Act once per event.** Record each `invoice_id` and `event` pair you have handled, and ignore a repeat. A retry after your site timed out can deliver an event you already processed.
+
+### Double check high value orders
+
+A webhook is only as safe as your webhook secret. Anyone who can sign in to your dashboard can read that secret, so for orders where a mistake would really hurt, confirm the payment with BoreLine before you ship:
+
+```
+GET https://api.borelinepay.uk/api/invoice/{invoice_id}
+```
+
+No API key is needed, and the answer comes from BoreLine, not from whoever sent the webhook. Fulfil only if `status` is `paid` or `paid_late` and `amount_sats` is what you expect. If you ever suspect the secret leaked, replace it from the dashboard Settings page. Replacing needs a signature from your wallet, so someone who only has your sign in cannot do it.
 
 See [`../examples/`](../examples/) for a worked example in Node.js and Python.
 

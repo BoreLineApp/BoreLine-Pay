@@ -6,15 +6,25 @@
 // compare it in constant time against the signature in the request headers.
 //
 // Your Webhook Secret is on the dashboard Settings page (separate from your API
-// key). BoreLine sends the signature in the X-BoreLine-Sig header and the send
-// time in X-BoreLine-Time.
+// key). BoreLine sends the signature in the X-BoreLine-Sig header.
+//
+// Replays: a valid signature alone does not stop someone who captured a real
+// webhook from sending it to you again. So this example also
+//   1. rejects a webhook whose SIGNED timestamp (the "timestamp" field in the
+//      body) is more than 5 minutes from your clock. Do not use the
+//      X-BoreLine-Time header for this: it is not covered by the signature.
+//      Every delivery attempt, retries included, is signed with a fresh time.
+//   2. handles each (invoice_id, event) pair once. Use your database for this
+//      in production; the in-memory Set below is only for the example.
 
 const crypto = require('crypto');
 const express = require('express');
 
 const WEBHOOK_SECRET = process.env.BORELINE_WEBHOOK_SECRET; // "Webhook Secret" from the dashboard
-const SIGNATURE_HEADER = 'x-boreline-sig';       // BoreLine sends the HMAC here
-const TIMESTAMP_HEADER = 'x-boreline-time';      // unix seconds, reject if too old
+const SIGNATURE_HEADER = 'x-boreline-sig';                  // BoreLine sends the HMAC here
+const MAX_AGE_SECONDS = 5 * 60;
+
+const handled = new Set(); // production: a table with a unique (invoice_id, event) key
 
 const app = express();
 
@@ -44,8 +54,25 @@ app.post('/webhooks/boreline', (req, res) => {
   }
 
   const event = JSON.parse(req.body.toString('utf8'));
+
+  // The timestamp is inside the signed body, so it cannot be altered.
+  const age = Math.abs(Math.floor(Date.now() / 1000) - Number(event.timestamp));
+  if (!Number.isFinite(age) || age > MAX_AGE_SECONDS) {
+    console.warn('Rejected webhook: too old or bad timestamp');
+    return res.status(401).send('stale webhook');
+  }
+
+  const key = event.invoice_id + ':' + event.event;
+  if (handled.has(key)) {
+    // Already processed (for example a retry after a timeout). Answer 200 so
+    // BoreLine stops retrying, but do not fulfil the order twice.
+    return res.status(200).send('ok');
+  }
+  handled.add(key);
+
   // Now it is safe to act on the event, for example fulfil the order.
-  console.log('Verified webhook:', event);
+  // event.event is payment.confirmed, payment.late or payment.reversed.
+  console.log('Verified webhook:', event.event, event.invoice_id);
   // fulfilOrder(event) ...
 
   res.status(200).send('ok');

@@ -8,7 +8,7 @@
 
 **Non-custodial Bitcoin payment infrastructure.** Accept Bitcoin payments that settle directly to a wallet only you control. BoreLine never holds, touches, or is able to move your funds at any point.
 
-- Official site: **[BoreLine Pay — non-custodial Bitcoin payments](https://boreline.app)**
+- Official site: **[BoreLine Pay, non-custodial Bitcoin payments](https://boreline.app)**
 - [Whitepaper](https://boreline.app/whitepaper)
 - [Integration guide](https://boreline.app/integrate)
 - [Security guide](https://boreline.app/security)
@@ -147,6 +147,8 @@ A flat monthly subscription, paid in Bitcoin, with **no percentage taken from an
 | Starter | EUR 20 / month |
 | Pro | EUR 40 / month |
 | Business | EUR 90 / month |
+
+Every paid plan can also be paid yearly: pay for 10 months, get 12.
 
 **Genesis** is free for life for a single product: unlimited sales, no card, no expiry, one free account per wallet. It is no-code (hosted payment links); the REST API and signed webhooks unlock on the paid plans. Verify the whole flow with a fresh empty wallet before committing a cent.
 
